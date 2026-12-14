@@ -156,8 +156,6 @@ path 1.
 
 ## 6. What is needed to finish Phase 0
 
-- Remote Control (or a Terminal) on the Mac Studio to run `mac_check.sh` and the
-  virtual-display probe, and commit their raw output.
-- Dave films the VNC baseline once.
-- Then this report gets the results filled in and the recommendation confirmed
-  or changed.
+- Mac checks: done (section 1).
+- Dave decides between path 1 (admin approves once) and path 2 (tune VNC).
+- Dave films the VNC baseline once (section 4).
