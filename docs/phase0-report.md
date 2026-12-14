@@ -154,8 +154,13 @@ Mac. Working around TCC is out of scope. That leaves:
 Everything else in this report (reuse-first spike, no virtual display) assumes
 path 1.
 
+**Decision input (2026-12-14):** Dave does not have the admin password and the
+admin cannot approve. **Path 1 is therefore closed on this Mac; path 2 is the
+only allowed path** until that changes. The reuse/build options in sections 2
+and 3 are on hold.
+
 ## 6. What is needed to finish Phase 0
 
 - Mac checks: done (section 1).
-- Dave decides between path 1 (admin approves once) and path 2 (tune VNC).
+- Path decided by circumstance: path 2 (tune built-in Screen Sharing / VNC).
 - Dave films the VNC baseline once (section 4).
