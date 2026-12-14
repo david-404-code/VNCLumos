@@ -30,9 +30,10 @@ The script is read-only. It requests no permission and changes no setting.
 What I expect, not yet tested on this Mac:
 
 - Measured: the Mac is not MDM-managed, and `lumos` has neither grant yet.
-  Not tested: whether macOS asks for an admin when `lumos` grants them (that
-  needs a real prompt, which Phase 0 avoided).
-- Expectation (unsourced): on an unmanaged Mac, a **standard user can grant Screen Recording and
+- **Reported by Dave (2026-12-14): macOS asks for an admin when `lumos` tries
+  to grant Screen Recording.** So no screen capture host (Sunshine, Lumen or
+  our own) can run in `lumos` without an admin approving it once.
+- Earlier expectation, now contradicted for this Mac: a **standard user can grant Screen Recording and
   Accessibility to apps for their own account** in System Settings. The
   padlock admin prompt applies to system-wide settings, not these per-user TCC
   entries. To be confirmed on this Mac by granting to a test app bundle.
@@ -134,7 +135,26 @@ Readings go into `phase0/results/vnc_baseline.csv`
 (`sample,mac_ms,client_ms,delta_ms`). Result: **pending** (needs Dave to film;
 it cannot be measured from a cloud session).
 
-## 5. What is needed to finish Phase 0
+## 5. Permission blocker and the paths that stay within the rules
+
+Screen Recording (and later Accessibility, for input) need an admin on this
+Mac. Working around TCC is out of scope. That leaves:
+
+1. **An admin approves once (recommended).** The Mac's admin grants Screen
+   Recording and Accessibility to our host `.app` in `lumos`'s settings. For the
+   grant to survive rebuilds, the app needs a stable code signature: a
+   self-signed code-signing certificate in `lumos`'s login keychain (no admin
+   needed to create it) keeps the same identity, while plain ad-hoc signing
+   changes with every build and would need a new approval each time.
+2. **Stay on built-in Screen Sharing (no new permissions).** It is a system
+   service that already has access. We can only tune the clients (encoding,
+   colour depth, scaling, a faster VNC client on Windows/Android). This will
+   not reach 1080p60 under 80 ms; the baseline tells us how far off it is.
+
+Everything else in this report (reuse-first spike, no virtual display) assumes
+path 1.
+
+## 6. What is needed to finish Phase 0
 
 - Remote Control (or a Terminal) on the Mac Studio to run `mac_check.sh` and the
   virtual-display probe, and commit their raw output.
