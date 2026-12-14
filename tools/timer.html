@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VNCLumos latency timer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff;
+               font: 700 18vw/1 ui-monospace, Menlo, Consolas, monospace; }
+  body { display: grid; place-items: center; }
+  #ms { letter-spacing: -0.04em; }
+  #frame { font-size: 4vw; color: #8f8; }
+  #hint { position: fixed; bottom: 1vh; font-size: 1.4vw; color: #666; font-weight: 400; }
+</style>
+</head>
+<body>
+<div>
+  <div id="ms">000.000</div>
+  <div id="frame">frame 0</div>
+</div>
+<div id="hint">Open on the Mac. Film the Mac monitor and the client screen in one shot (slow-motion, 240 fps).
+Latency = Mac reading - client reading in the same video frame.</div>
+<script>
+  const ms = document.getElementById('ms');
+  const fr = document.getElementById('frame');
+  let n = 0;
+  function tick() {
+    const t = (performance.timeOrigin + performance.now()) % 1e6; // seconds.millis, wraps at 1000 s
+    ms.textContent = (t / 1000).toFixed(3).padStart(7, '0');
+    fr.textContent = 'frame ' + (++n);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>
