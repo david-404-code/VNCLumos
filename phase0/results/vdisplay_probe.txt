@@ -1,0 +1,9 @@
+before: CGGetOnlineDisplayList err=0 count=1: 26(3440x1440)
+created displayID=31
+applySettings: YES
+after 1s: CGGetOnlineDisplayList err=0 count=1: 26(3440x1440)
+after 2s: CGGetOnlineDisplayList err=0 count=1: 26(3440x1440)
+after 3s: CGGetOnlineDisplayList err=0 count=1: 26(3440x1440)
+after 4s: CGGetOnlineDisplayList err=0 count=1: 26(3440x1440)
+after 5s: CGGetOnlineDisplayList err=0 count=1: 26(3440x1440)
+releasing display

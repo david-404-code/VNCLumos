@@ -1,8 +1,8 @@
 # Phase 0 report
 
-Status: **draft**. Research is done. Every Mac measurement below is **pending**
-until it runs on the Mac Studio and its raw output is committed under
-`phase0/results/`. Nothing here is claimed as measured until that output exists.
+Status: **draft**. Mac checks ran on 2026-12-14; raw (redacted) output is in
+`phase0/results/mac_check.txt` and `phase0/results/vdisplay_probe.txt`. The VNC
+baseline is still **pending**.
 
 ## 1. Mac environment checks
 
@@ -14,21 +14,24 @@ bash phase0/mac_check.sh 2>&1 | tee phase0/results/mac_check.txt
 
 The script is read-only. It requests no permission and changes no setting.
 
-| Check | How | Result |
-|---|---|---|
-| macOS version | `sw_vers` | pending |
-| Admin rights | `dseditgroup -o checkmember -m $USER admin` | pending |
-| Toolchain | `clang`, `swift`, `xcrun --show-sdk-version`, `xcodebuild` | pending (clang known to work) |
-| Session type | `ioreg` IOConsoleUsers (console vs. remote vs. background session), `/dev/console` owner, `launchctl managername` | pending |
-| Displays | `system_profiler SPDisplaysDataType` | pending (3440x1440 expected) |
-| Tailscale | 100.x interface, `tailscale status` | pending |
-| MDM enrollment | `profiles status -type enrollment` | pending |
-| Screen Recording / Accessibility already granted? | `phase0/probes/tcc_probe.m` (preflight only) | pending |
+| Check | Result (from `phase0/results/mac_check.txt`) |
+|---|---|
+| macOS | 27.2 (build 26B118), Apple M5 Max, 48 GB |
+| Admin rights | `lumos` is **not** in `admin` (`dseditgroup` exit 67) |
+| Toolchain | Command Line Tools only: Apple clang 21.0.0, Swift 6.4.2, SDK 27.2. **No Xcode** (`xcodebuild` fails). Homebrew and a user-local cmake exist |
+| Session type | `lumos` is an Aqua GUI session with `kCGSSessionOnConsoleKey=No`. Another user owns `/dev/console`; a third user is also logged in. Screen Sharing daemons are running |
+| Displays | `lumos` sees one 3440x1440 display (ID 26); `system_profiler` lists **no monitor**, so it is most likely the Screen Sharing virtual display of this session (not confirmed) |
+| Tailscale | Mac is online on the tailnet; neither the OnePlus nor the Windows PC is in its peer list yet |
+| MDM | Not enrolled (no DEP, no MDM) |
+| TCC (preflight) | Screen Recording: not granted. Accessibility: not granted (for the app the check ran under) |
 
 ### Can Screen Recording and Accessibility be granted without admin?
 
 What I expect, not yet tested on this Mac:
 
+- Measured: the Mac is not MDM-managed, and `lumos` has neither grant yet.
+  Not tested: whether macOS asks for an admin when `lumos` grants them (that
+  needs a real prompt, which Phase 0 avoided).
 - Expectation (unsourced): on an unmanaged Mac, a **standard user can grant Screen Recording and
   Accessibility to apps for their own account** in System Settings. The
   padlock admin prompt applies to system-wide settings, not these per-user TCC
@@ -57,10 +60,21 @@ error 1001", in order:
 3. **Object released / process exited** before the window server published it,
    or no run loop on the queue given to the descriptor.
 
-`phase0/probes/vdisplay_probe.m` separates these: it logs `applySettings`, pumps
-the main run loop and lists online displays every second for 5 s. Run it once
-from a Terminal in the console GUI session and compare with the session-type
-output. Result: **pending**.
+`phase0/probes/vdisplay_probe.m` separates these. **Result:** display ID 31 was
+created and `applySettings` returned YES, but it never appeared in
+`CGGetOnlineDisplayList` during 5 s of run-loop pumping. That rules out causes 2
+and 3 and leaves the non-console session as the most likely cause (strong
+evidence, not proof: proof would be the same probe succeeding with `lumos` on
+the console).
+
+**Conclusion: no virtual display in the `lumos` session.** Anything that relies
+on CGVirtualDisplay, including Lumen's automatic virtual display, must be
+switched off or patched out for this Mac.
+
+**New risk:** the only display `lumos` sees is probably the one Screen Sharing
+provides for this background session. If it disappears when no VNC client is
+connected, ScreenCaptureKit has nothing to capture. This must be tested first
+in Phase 1: capture with a VNC client connected, then with none.
 
 If it does not work in Dave's session, the host captures the real 3440x1440
 display and the encoder scales to 1920x1080 (letterboxed or cropped to 16:9;
@@ -101,15 +115,20 @@ instead of specifying our own; that is your call.
 
 ## 4. VNC latency baseline
 
-Method (glass-to-glass, as in the brief):
+The Mac Studio has no physical monitor (only a 3440x1440 virtual screen), so
+the Mac side cannot be filmed directly. Method instead, using two clocks:
 
-1. On the Mac, open `tools/timer.html` full screen.
-2. On the Windows laptop (and later the phone), open the current VNC session
-   showing that window.
-3. Film the Mac monitor and the client screen in one shot with the phone's
-   slow-motion mode (240 fps).
-4. For at least 10 video frames spread over 30 s, read both timers. Latency =
-   Mac reading − client reading. Report median and max.
+1. On the Mac, open `tools/timer.html` in the session that VNC shows.
+2. On the client, open the VNC view and, beside it, a local copy of
+   `tools/timer.html` in a browser.
+3. Film the client screen (phone slow-motion, 240 fps), so client display
+   latency is included. Latency = local reading - Mac reading, read in the same
+   video frame, for at least 10 frames spread over 30 s. Report median and max.
+4. Clock offset: both machines sync over NTP, which typically leaves a few ms
+   of offset. Record `sntp -d time.apple.com` (Mac) and `w32tm /stripchart
+   /computer:time.windows.com /samples:3` (Windows) right before filming, and
+   correct the readings by the difference. Repeat with the roles swapped if the
+   offset is above 5 ms.
 
 Readings go into `phase0/results/vnc_baseline.csv`
 (`sample,mac_ms,client_ms,delta_ms`). Result: **pending** (needs Dave to film;

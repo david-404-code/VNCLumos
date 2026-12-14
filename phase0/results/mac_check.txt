@@ -1,0 +1,139 @@
+# Run 2026-12-14 on the Mac Studio, account "lumos", via Claude Remote Control.
+# REDACTED for a public repo: other accounts -> user-a / user-b, Tailscale
+# accounts/hosts/IPs, session UUIDs and the hostname are replaced. One
+# 84,660-character IOKitDiagnostics line matched by the ioreg grep is omitted.
+# Nothing else is edited.
+
+===== Date =====
+$ date -u
+Mon Dec 14 21:49:58 UTC 2026
+[exit 0]
+
+===== macOS and hardware =====
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B118
+[exit 0]
+$ uname -a
+Darwin <host> 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:47:58 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6050 arm64
+[exit 0]
+$ sysctl -n machdep.cpu.brand_string
+Apple M5 Max
+[exit 0]
+$ sysctl -n hw.model hw.memsize
+Mac17,14
+51539607552
+[exit 0]
+
+===== User and admin membership =====
+$ id
+uid=503(lumos) gid=20(staff) groups=20(staff),12(everyone),61(localaccounts),398(com.apple.access_screensharing),399(com.apple.access_ssh),703(com.apple.sharepoint.group.3),702(com.apple.sharepoint.group.2),100(_lpoperator),701(com.apple.sharepoint.group.1)
+[exit 0]
+$ dseditgroup -o checkmember -m lumos admin
+no lumos is NOT a member of admin
+[exit 67]
+
+===== Session type =====
+SSH_CONNECTION=<unset>
+TERM_PROGRAM=<unset>
+$ launchctl managername
+Aqua
+[exit 0]
+$ stat -f console owner: %Su /dev/console
+console owner: user-a
+[exit 0]
+$ who
+user-a           console      Dec 14 09:16
+user-a           ttys000      Dec 14 09:17
+user-b           ttys001      Dec 14 09:17 (<tailscale-ip>)
+user-b           console      Dec 14 09:19
+user-b           ttys002      Dec 14 09:19
+lumos            console      Dec 14 09:32
+[exit 0]
+$ sh -c ioreg -l -d1 -n Root | grep ... | head -80
+      "IOConsoleUsers" = ({"kCGSSessionOnConsoleKey"=No,"kSCSecuritySessionID"=100588,"kCGSSessionSystemSafeBoot"=No,"kCGSessionLoginDoneKey"=Yes,"kCGSSessionIDKey"=259,"kCGSSessionUserNameKey"="lumos","kCGSSessionGroupIDKey"=20,"CGSSessionUniqueSessionUUID"="<uuid>","kCGSessionLongUserNameKey"="lumos","kCGSSessionAuditIDKey"=100588,"kCGSSessionLoginwindowSafeLogin"=No,"kCGSSessionUserIDKey"=503},{"kCGSSessionOnConsoleKey"=Yes,"kSCSecuritySessionID"=100033,"kCGSSessionSystemSafeBoot"=No,"kCGSessionLoginDoneKey"=Yes,"kCGSSessionIDKey"=257,"kCGSSessionUserNameKey"="user-a","kCGSSessionGroupIDKey"=20,"CGSSessionUniqueSessionUUID"="<uuid>","kCGSessionLongUserNameKey"="user-a","kCGSSessionAuditIDKey"=100033,"kCGSSessionLoginwindowSafeLogin"=No,"kCGSSessionUserIDKey"=502},{"kCGSSessionOnConsoleKey"=No,"kSCSecuritySessionID"=100190,"kCGSSessionSystemSafeBoot"=No,"kCGSessionLoginDoneKey"=Yes,"kCGSSessionIDKey"=258,"kCGSSessionUserNameKey"="user-b","kCGSSessionGroupIDKey"=20,"CGSSessionUniqueSessionUUID"="<uuid>","kCGSessionLongUserNameKey"="user-b","kCGSSessionAuditIDKey"=100190,"kCGSSessionLoginwindowSafeLogin"=No,"kCGSSessionUserIDKey"=501})
+[OMITTED: one 84,660-character "IOKitDiagnostics" line]
+    }
+[exit 0]
+$ sh -c pgrep -fl 'screensharingd|ScreensharingAgent|SSMenuAgent' || echo 'no Screen Sharing processes'
+945 /System/Library/CoreServices/RemoteManagement/SSMenuAgent.app/Contents/MacOS/SSMenuAgent
+63922 /System/Library/CoreServices/RemoteManagement/screensharingd.bundle/Contents/MacOS/screensharingd
+63926 /System/Library/CoreServices/RemoteManagement/ScreensharingAgent.bundle/Contents/MacOS/ScreensharingAgent
+63927 /System/Library/CoreServices/RemoteManagement/ScreensharingAgent.bundle/Contents/MacOS/ScreensharingAgent
+63928 /System/Library/CoreServices/RemoteManagement/ScreensharingAgent.bundle/Contents/MacOS/ScreensharingAgent
+63960 /System/Library/CoreServices/RemoteManagement/SSMenuAgent.app/Contents/MacOS/SSMenuAgent
+[exit 0]
+
+===== Displays =====
+$ system_profiler SPDisplaysDataType
+Graphics/Displays:
+
+    Apple M5 Max:
+
+      Chipset Model: Apple M5 Max
+      Type: GPU
+      Bus: Built-In
+      Total Number of Cores: 40
+      Vendor: Apple (0x106b)
+      Metal Support: Metal 4
+
+[exit 0]
+
+===== Toolchain =====
+$ xcode-select -p
+/Library/Developer/CommandLineTools
+[exit 0]
+$ clang --version
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+[exit 0]
+$ swift --version
+swift-driver version: 1.168.6 Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+Target: arm64-apple-macosx27.2.0
+[exit 0]
+$ xcrun --show-sdk-path
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk
+[exit 0]
+$ xcrun --show-sdk-version
+27.2
+[exit 0]
+$ xcodebuild -version
+xcode-select: error: tool 'xcodebuild' requires Xcode, but active developer directory '/Library/Developer/CommandLineTools' is a command line tools instance
+[exit 1]
+$ git --version
+git version 2.54.0 (Apple Git-157)
+[exit 0]
+$ sh -c command -v cmake brew ninja pkg-config || true
+/Users/lumos/<path>/cmake-4.5.1-macos-universal/CMake.app/Contents/bin/cmake
+/opt/homebrew/bin/brew
+[exit 0]
+
+===== Network / Tailscale =====
+$ sh -c ifconfig | grep -E '^[a-z]|inet 100\.' | grep -B1 'inet 100\.' || echo 'no 100.x address found'
+utun0: flags=8051<UP,POINTOPOINT,RUNNING,MULTICAST> mtu 1280
+	inet <mac-tailscale-ip> --> <mac-tailscale-ip> netmask 0xffffffff
+[exit 0]
+$ tailscale status
+<mac-tailscale-ip>  <mac-host>   <owner>@  macOS  -
+<ip>                <nas>        <other>@  linux  offline, last seen 11m ago
+<ip>                <iphone>     <owner>@  iOS    -
+<ip>                <macbook>    <owner>@  macOS  -
+[exit 0]
+
+===== Device management (affects TCC) =====
+$ profiles status -type enrollment
+Enrolled via DEP: No
+MDM enrollment: No
+[exit 0]
+
+===== TCC probe (preflight only, never requests) =====
+$ <tmp>/tcc_probe
+CGPreflightScreenCaptureAccess: not granted
+AXIsProcessTrusted:             not granted
+note: TCC attributes a CLI tool to its responsible app (Terminal, Claude, ...), so this reports that app's access.
+[exit 0]
+
+done
